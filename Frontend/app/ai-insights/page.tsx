@@ -1,17 +1,32 @@
 "use client"
 
+import dynamic from "next/dynamic"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Line, LineChart, XAxis, YAxis, CartesianGrid, ResponsiveContainer, BarChart, Bar, Legend } from "recharts"
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { motion } from "framer-motion"
 import { Button } from "@/components/ui/button"
-import { Sparkles, Activity, BarChart3, ArrowRight, CheckCircle2 } from "lucide-react"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Sparkles, BarChart3, ArrowRight, CheckCircle2 } from "lucide-react"
 import { useApp } from "@/lib/contexts/app-context"
 import { useMemo, useState, useEffect } from "react"
 import { apiClient } from "@/lib/api-client"
+import { AuthGate } from "@/components/shared/auth-gate"
+import { PageHeader } from "@/components/shared/page-header"
+
+const AiInsightsCharts = dynamic(
+  () => import("@/components/ai-insights/ai-insights-charts").then(m => m.AiInsightsCharts),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <Skeleton className="h-[380px] rounded-xl" />
+        <Skeleton className="h-[380px] rounded-xl" />
+      </div>
+    ),
+  }
+)
 
 export default function AiFinancialInsightsPage() {
-  const { transactions, budgets, isAuthenticated, isLoading } = useApp()
+  const { transactions, budgets, isAuthenticated } = useApp()
   const [savingsProjection, setSavingsProjection] = useState<any>(null)
   const [isLoadingInsights, setIsLoadingInsights] = useState(false)
   const [aiBudgetAdvice, setAiBudgetAdvice] = useState<string | null>(null)
@@ -103,37 +118,18 @@ export default function AiFinancialInsightsPage() {
     // Process all transactions and group by month
     const monthlySpending = new Map<string, number>()
     const monthlyTransactions = new Map<string, any[]>()
-    
-    console.log('🔍 All transactions:', transactions)
-    
+
     transactions.forEach(transaction => {
-      console.log('🔍 Processing transaction:', transaction)
-      
       const date = new Date(transaction.date)
       const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
       const amount = Number(transaction.amount)
-      
-      console.log('🔍 Transaction details:', {
-        originalDate: transaction.date,
-        parsedDate: date,
-        monthKey: monthKey,
-        amount: amount,
-        description: transaction.description,
-        category: transaction.category
-      })
-      
+
       // Count all expenses (negative amounts) as spending
       if (amount < 0) {
         const absAmount = Math.abs(amount)
         const currentSpending = monthlySpending.get(monthKey) || 0
         monthlySpending.set(monthKey, currentSpending + absAmount)
-        
-        console.log('💰 Added spending (negative amount):', {
-          monthKey,
-          amount: absAmount,
-          totalForMonth: currentSpending + absAmount
-        })
-        
+
         // Store transaction details for analysis
         if (!monthlyTransactions.has(monthKey)) {
           monthlyTransactions.set(monthKey, [])
@@ -155,13 +151,7 @@ export default function AiFinancialInsightsPage() {
         if (isExpense) {
           const currentSpending = monthlySpending.get(monthKey) || 0
           monthlySpending.set(monthKey, currentSpending + amount)
-          
-          console.log('💰 Added spending (positive amount treated as expense):', {
-            monthKey,
-            amount: amount,
-            totalForMonth: currentSpending + amount
-          })
-          
+
           // Store transaction details for analysis
           if (!monthlyTransactions.has(monthKey)) {
             monthlyTransactions.set(monthKey, [])
@@ -172,23 +162,10 @@ export default function AiFinancialInsightsPage() {
             description: transaction.description,
             date: transaction.date
           })
-        } else {
-          console.log('⚠️ Skipping transaction (likely income):', {
-            amount: amount,
-            description: transaction.description,
-            category: transaction.category
-          })
         }
-      } else {
-        console.log('⚠️ Skipping transaction (zero amount):', {
-          amount: amount,
-          description: transaction.description
-        })
       }
     })
-    
-    console.log('📊 Monthly spending map:', Object.fromEntries(monthlySpending))
-    
+
     // If no spending data found, add a test entry for current month
     if (monthlySpending.size === 0 && transactions.length > 0) {
       const currentMonthKey = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`
@@ -199,10 +176,6 @@ export default function AiFinancialInsightsPage() {
       
       if (totalSpending > 0) {
         monthlySpending.set(currentMonthKey, totalSpending)
-        console.log('🧪 Added test spending data:', {
-          monthKey: currentMonthKey,
-          totalSpending: totalSpending
-        })
       }
     }
 
@@ -269,14 +242,7 @@ export default function AiFinancialInsightsPage() {
       
       // Get actual spending for this month (if it exists)
       const actualSpending = monthlySpending.get(monthKey) || null
-      
-      console.log('📅 Processing month:', {
-        monthName,
-        monthKey,
-        actualSpending,
-        i
-      })
-      
+
       // Calculate intelligent projected spending for future months
       let projectedSpending = null
       if (i > 0) { // Only project future months, not current month
@@ -317,8 +283,7 @@ export default function AiFinancialInsightsPage() {
         spendingPattern: currentSpendingPattern,
         overspendingFactor: overspendingFactor
       }
-      
-      console.log('📊 Forecast point:', forecastPoint)
+
       forecastData.push(forecastPoint)
     }
 
@@ -349,7 +314,6 @@ export default function AiFinancialInsightsPage() {
           try {
             return JSON.parse(targetSettings)
           } catch (error) {
-            console.error('Error parsing target settings:', error)
           }
         }
       }
@@ -357,7 +321,6 @@ export default function AiFinancialInsightsPage() {
     }
 
     const spendingTargets = getSpendingTargets()
-    console.log('💰 Spending targets from localStorage:', spendingTargets)
 
     // Calculate actual spending by category
     const categorySpending = new Map<string, number>()
@@ -416,12 +379,6 @@ export default function AiFinancialInsightsPage() {
     // Sort by allocated amount (highest first)
     budgetSuggestionData.sort((a, b) => b.allocated - a.allocated)
 
-    console.log('📊 Budget suggestion data:', budgetSuggestionData)
-
-    console.log('🎯 Final forecast data:', forecastData)
-    console.log('📈 Average monthly spending:', avgMonthlySpending)
-    console.log('🔢 Historical amounts:', historicalAmounts)
-    
     return {
       forecastData,
       budgetSuggestionData,
@@ -454,7 +411,6 @@ export default function AiFinancialInsightsPage() {
         const projection = await apiClient.getSavingsProjection()
         setSavingsProjection(projection)
       } catch (error) {
-        console.error('Failed to load savings projection:', error)
       } finally {
         setIsLoadingInsights(false)
       }
@@ -465,19 +421,12 @@ export default function AiFinancialInsightsPage() {
 
   // Function to get AI budget advice
   const getAiBudgetAdvice = async () => {
-    console.log('🔍 [AI] Starting getAiBudgetAdvice...')
-    console.log('🔍 [AI] isAuthenticated:', isAuthenticated)
-    console.log('🔍 [AI] transactions.length:', transactions.length)
-    console.log('🔍 [AI] insightsData.budgetSuggestion:', insightsData.budgetSuggestion)
-    
     if (!isAuthenticated) {
-      console.log('❌ [AI] Not authenticated')
       return
     }
-    
+
     if (!transactions.length) {
-      console.log('❌ [AI] No transactions - showing fallback advice')
-      const fallbackAdvice = 'Welcome! To get personalized AI budget advice, please add some transactions first. Start by recording your daily expenses to see AI-powered insights and recommendations.'
+      const fallbackAdvice ='Welcome! To get personalized AI budget advice, please add some transactions first. Start by recording your daily expenses to see AI-powered insights and recommendations.'
       setAiBudgetAdvice(fallbackAdvice)
       setSpendingAnalysis({
         totalSpending: 0,
@@ -494,9 +443,8 @@ export default function AiFinancialInsightsPage() {
     }
     
     try {
-      console.log('🔄 [AI] Setting loading state...')
       setIsLoadingAdvice(true)
-      
+
       // Get monthly target from localStorage
       const targetSettings = localStorage.getItem('targetSettings')
       let monthlyTarget = 0
@@ -504,17 +452,13 @@ export default function AiFinancialInsightsPage() {
         try {
           const parsed = JSON.parse(targetSettings)
           monthlyTarget = parsed.monthly || 0
-          console.log('💰 [AI] Monthly target from localStorage:', monthlyTarget)
         } catch (error) {
-          console.error('❌ [AI] Error parsing target settings:', error)
         }
       }
-      
-      console.log('📡 [AI] Calling getSavingsProjection...')
+
       const projection = await apiClient.getSavingsProjection(monthlyTarget)
-      console.log('✅ [AI] Got projection:', projection)
-      
-      const advice = projection.advice || 'Based on your spending patterns, I recommend setting a monthly budget and tracking your expenses more closely. Consider reducing discretionary spending and focusing on essential expenses only.'
+
+      const advice =projection.advice || 'Based on your spending patterns, I recommend setting a monthly budget and tracking your expenses more closely. Consider reducing discretionary spending and focusing on essential expenses only.'
       setAiBudgetAdvice(advice)
       setSpendingAnalysis((projection as any).analysis || null)
       
@@ -522,11 +466,8 @@ export default function AiFinancialInsightsPage() {
       const points = parseAdviceIntoPoints(advice)
       setAdvicePoints(points)
       setCurrentPage(1) // Reset to first page
-      
-      console.log('✅ [AI] Set AI advice and analysis')
     } catch (error) {
-      console.error('❌ [AI] Failed to get AI budget advice:', error)
-      const errorAdvice = 'Unable to generate AI advice at this time. Please try again later.'
+      const errorAdvice ='Unable to generate AI advice at this time. Please try again later.'
       setAiBudgetAdvice(errorAdvice)
       setSpendingAnalysis(null)
       
@@ -535,53 +476,25 @@ export default function AiFinancialInsightsPage() {
       setAdvicePoints(points)
       setCurrentPage(1)
     } finally {
-      console.log('🔄 [AI] Setting loading to false')
       setIsLoadingAdvice(false)
     }
   }
 
-  // Show loading state
-  if (isLoading) {
-    return (
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-            <p className="text-muted-foreground">Loading AI insights...</p>
-          </div>
-        </div>
-      </main>
-    )
-  }
-
-  // Show login prompt if not authenticated
-  if (!isAuthenticated) {
-    return (
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="text-center">
-          <h1 className="text-4xl font-bold tracking-tight mb-4 text-foreground">AI Financial Insights</h1>
-          <p className="text-muted-foreground mb-8">Please log in to view your AI insights.</p>
-        </div>
-      </main>
-    )
-  }
   return (
+    <AuthGate
+      title="AI Financial Insights"
+      description="Please log in to view your AI insights."
+      loadingMessage="Loading your insights…"
+    >
     <main className="min-h-screen bg-background">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Simple Header Section */}
-        <motion.div 
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
-        >
-          <h1 className="text-4xl lg:text-5xl font-bold text-foreground mb-4 leading-tight">
-            AI Financial Insights
-          </h1>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto leading-relaxed">
-            Discover intelligent patterns in your spending and unlock personalized recommendations powered by advanced AI
-          </p>
-        </motion.div>
+        <PageHeader
+          icon={Sparkles}
+          eyebrow="AI Insights"
+          title="AI Financial Insights"
+          subtitle="Discover intelligent patterns in your spending and unlock personalized recommendations powered by AI."
+          align="center"
+        />
 
         {/* Enhanced Main Content Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
@@ -979,13 +892,7 @@ export default function AiFinancialInsightsPage() {
               >
               <Button
                   className="w-full h-12 font-semibold rounded-xl"
-                onClick={() => {
-                  console.log('🖱️ [AI] Button clicked!')
-                  console.log('🖱️ [AI] Budget suggestion:', insightsData.budgetSuggestion)
-                  console.log('🖱️ [AI] Transactions count:', transactions.length)
-                  console.log('🖱️ [AI] Is loading:', isLoadingAdvice)
-                  getAiBudgetAdvice()
-                }}
+                onClick={() => getAiBudgetAdvice()}
                 disabled={!isAuthenticated || isLoadingAdvice}
               >
                   {isLoadingAdvice ? (
@@ -1007,156 +914,8 @@ export default function AiFinancialInsightsPage() {
       </div>
 
         {/* Enhanced Charts Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Enhanced Spending Forecast Line Chart */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-          >
-            <Card className="shadow-sm">
-              <CardHeader className="pb-6">
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="p-3 bg-primary rounded-xl">
-                    <Activity className="w-6 h-6 text-primary-foreground" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-xl text-foreground">
-                      Future Spending Forecast
-                    </CardTitle>
-                    <CardDescription className="text-muted-foreground">
-                      Projected vs. Actual spending for the next 6 months
-            </CardDescription>
-                  </div>
-                </div>
-          </CardHeader>
-          <CardContent>
-            
-            <ChartContainer
-              config={{
-                actualSpending: {
-                  label: "Actual Spending (Historical)",
-                  color: "#10936A", // Emerald for actual data
-                },
-                projectedSpending: {
-                  label: "Projected Spending (Future Months)",
-                  color: "#7FB89E", // Muted sage for projections
-                },
-              }}
-              className="h-[300px]"
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={insightsData.forecastData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" />
-                  <YAxis 
-                    domain={[0, 'dataMax + 500']}
-                    tickFormatter={(value) => `$${value.toLocaleString()}`}
-                    tick={{ fontSize: 12 }}
-                  />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Legend />
-                  <Line 
-                    type="monotone" 
-                    dataKey="actualSpending"
-                    stroke="#10936A"
-                    strokeWidth={3}
-                    name="Actual Spending (Historical)"
-                    dot={{ fill: "#10936A", strokeWidth: 2, r: 5 }}
-                    connectNulls={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="projectedSpending"
-                    stroke="#7FB89E"
-                    strokeWidth={3}
-                    strokeDasharray="5 5"
-                    name="Projected Spending (Future)"
-                    dot={{ fill: "#7FB89E", strokeWidth: 2, r: 5 }}
-                    connectNulls={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-          </motion.div>
+        <AiInsightsCharts forecastData={insightsData.forecastData} budgetData={insightsData.budgetSuggestionData} />
 
-          {/* Enhanced Budget Allocation Bar Chart */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-          >
-            <Card className="shadow-sm">
-              <CardHeader className="pb-6">
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="p-3 bg-primary rounded-xl">
-                    <BarChart3 className="w-6 h-6 text-primary-foreground" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-xl text-foreground">
-                      Budget Allocation vs. Suggestion
-                    </CardTitle>
-                    <CardDescription className="text-muted-foreground">
-                      Compare your current budget with AI-driven suggestions
-                    </CardDescription>
-                  </div>
-                </div>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer
-              config={{
-                allocated: {
-                  label: "Your Allocated Budget",
-                  color: "#2E7D5B", // Deep emerald for current allocation
-                },
-                suggested: {
-                  label: "AI Suggested Budget",
-                  color: "#E0B457", // Gold accent for AI suggestion
-                },
-              }}
-              className="h-[300px]"
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={insightsData.budgetSuggestionData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis 
-                    dataKey="category" 
-                    tick={{ fontSize: 12 }}
-                    angle={-45}
-                    textAnchor="end"
-                    height={80}
-                  />
-                  <YAxis 
-                    tickFormatter={(value) => `$${value.toLocaleString()}`}
-                    tick={{ fontSize: 12 }}
-                  />
-                  <ChartTooltip 
-                    content={<ChartTooltipContent />}
-                    formatter={(value, name) => [`$${value.toLocaleString()}`, name]}
-                  />
-                  <Legend />
-                  <Bar
-                    dataKey="allocated"
-                    fill="#2E7D5B"
-                    name="Your Allocated Budget"
-                    radius={[2, 2, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="suggested"
-                    fill="#E0B457"
-                    name="AI Suggested Budget"
-                    radius={[2, 2, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-          </motion.div>
-        </div>
-        
         {/* Professional Footer Section */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -1196,5 +955,6 @@ export default function AiFinancialInsightsPage() {
         </motion.div>
       </div>
     </main>
+    </AuthGate>
   )
 }
