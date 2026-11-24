@@ -1,32 +1,20 @@
-"use client"
-
-import type React from "react"
+import type { ReactNode } from "react"
+import type { Metadata } from "next"
 import { GeistSans } from "geist/font/sans"
 import { GeistMono } from "geist/font/mono"
 import "./globals.css"
 import { cn } from "@/lib/utils"
-import { HoverSidebar } from "@/components/hover-sidebar" // Hover sidebar for navigation
-import { SiteFooter } from "@/components/site-footer"
-import { AppProvider, useApp } from "@/lib/contexts/app-context"
+import { AppProvider } from "@/lib/contexts/app-context"
+import { AppShell } from "@/components/app-shell"
 import { Toaster } from "sonner"
 
-function LayoutContent({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useApp()
-  
-  return (
-    <div className="relative flex min-h-screen flex-col">
-      {isAuthenticated && <HoverSidebar />} {/* Only show sidebar when authenticated */}
-      <div className="flex-1">{children}</div>
-      {isAuthenticated && <SiteFooter />} {/* Only show footer when authenticated */}
-    </div>
-  )
+export const metadata: Metadata = {
+  title: "Finance Tracker — AI-powered personal finance",
+  description:
+    "Track spending, forecast budgets, and unlock AI insights into your money with a fast, focused finance workspace.",
 }
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
@@ -34,11 +22,10 @@ export default function RootLayout({
     >
       <body>
         <AppProvider>
-          <LayoutContent>{children}</LayoutContent>
+          <AppShell>{children}</AppShell>
           <Toaster />
         </AppProvider>
       </body>
     </html>
   )
 }
-
