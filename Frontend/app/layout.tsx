@@ -6,7 +6,7 @@ import "./globals.css"
 import { cn } from "@/lib/utils"
 import { AppProvider } from "@/lib/contexts/app-context"
 import { AppShell } from "@/components/app-shell"
-import { TopLoader } from "@/components/shared/top-loader"
+import { ScrollProgress } from "@/components/shared/scroll-progress"
 import { Toaster } from "sonner"
 
 export const metadata: Metadata = {
@@ -22,7 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={cn("min-h-screen bg-background font-sans antialiased", GeistSans.variable, GeistMono.variable)}
     >
       <body>
-        <TopLoader />
+        <ScrollProgress />
         <AppProvider>
           <AppShell>{children}</AppShell>
           <Toaster />
