@@ -165,13 +165,10 @@ export function AnalyticsCharts({ monthly, categories }: AnalyticsChartsProps) {
         </ChartCard>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
-          <TopExpenseCategoriesChart data={categories} />
-        </div>
-        <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
-          <CategoryInsights data={categories} colors={[...CHART_COLORS]} />
-        </div>
+      {/* Each component renders its own Card; no extra wrapper (avoids card-in-card) */}
+      <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+        <TopExpenseCategoriesChart data={categories} />
+        <CategoryInsights data={categories} colors={[...CHART_COLORS]} />
       </div>
     </>
   )

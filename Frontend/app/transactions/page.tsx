@@ -78,14 +78,10 @@ export default function TransactionsPage() {
             subtitle="Track, manage, and analyze your financial activity."
           />
 
-          {/* Add + targets */}
+          {/* Add + targets — each component renders its own Card; no extra wrapper (avoids card-in-card) */}
           <div className="mb-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
-              <AddTransactionForm />
-            </div>
-            <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
-              <TargetSettings />
-            </div>
+            <AddTransactionForm />
+            <TargetSettings />
           </div>
 
           <div className="mb-10">
@@ -120,7 +116,7 @@ export default function TransactionsPage() {
           {/* Filter + table */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
             <div className="lg:col-span-1">
-              <Card className="shadow-sm">
+              <Card className="h-full shadow-sm">
                 <CardHeader className="pb-4">
                   <div className="flex items-center gap-3">
                     <CalendarIcon className="h-5 w-5 text-primary" />
@@ -134,7 +130,7 @@ export default function TransactionsPage() {
             </div>
 
             <div className="lg:col-span-3">
-              <Card className="shadow-sm">
+              <Card className="h-full shadow-sm">
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">

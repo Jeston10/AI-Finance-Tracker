@@ -30,12 +30,12 @@ export function TopExpenseCategoriesChart({ data }: TopExpenseCategoriesChartPro
   const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#A28DFF", "#FF6B6B", "#8884d8", "#82ca9d", "#ffc658", "#ff7300"]
   
   return (
-    <Card>
+    <Card className="flex h-full flex-col">
       <CardHeader>
         <CardTitle>Top Expense Categories</CardTitle>
         <CardDescription>Visual breakdown of your highest spending categories.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="flex flex-1 flex-col">
         <ChartContainer
           config={{
             value: {
@@ -43,7 +43,7 @@ export function TopExpenseCategoriesChart({ data }: TopExpenseCategoriesChartPro
               color: "hsl(var(--chart-3))",
             },
           }}
-          className="h-[400px]"
+          className="aspect-auto min-h-[360px] flex-1"
         >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
@@ -76,9 +76,6 @@ export function TopExpenseCategoriesChart({ data }: TopExpenseCategoriesChartPro
             </BarChart>
           </ResponsiveContainer>
         </ChartContainer>
-        
-        {/* Add vertical space below the chart */}
-        <div className="pt-8"></div>
       </CardContent>
     </Card>
   )
