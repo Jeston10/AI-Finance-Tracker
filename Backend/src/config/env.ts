@@ -6,8 +6,11 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Explicitly load .env from Backend directory
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+// Explicitly load .env from Backend directory.
+// override: true so the project's .env is authoritative — otherwise a stale
+// shell/OS DATABASE_URL (e.g. a leftover `file:./prisma/dev.db`) silently
+// shadows the real Supabase URL, since dotenv does not override existing vars.
+dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
 
 // DATABASE_URL must be provided via environment (.env or host config).
 // The schema below fails fast with a clear message if it is missing or invalid.
